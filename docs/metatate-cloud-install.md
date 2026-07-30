@@ -26,6 +26,21 @@ The token looks like `mtt_` followed by 64 hex characters. Treat it like a
 password: never commit it, never paste it into shared logs or chat, and revoke
 it in the Tokens tab if it is ever exposed.
 
+### Which Scope To Issue
+
+Tokens carry either `read`, or `read` plus `request`:
+
+- **`read`** drives eight of the nine tools — discovery, inspection,
+  authorization, query validation, explanation, and request status. Start here.
+- **`request`** additionally allows `request_access`, the one tool that writes
+  workflow state: it files a review request in the workspace's steward inbox.
+  Without it, `/metatate:request-access` answers `insufficient_scope` and
+  nothing is filed.
+
+Issue `read`-only tokens unless the user needs to file review requests. Scopes
+are fixed at issuance, so adding `request` later means issuing or rotating the
+token and re-registering the server.
+
 ## 1. Install The Plugin
 
 Open Claude Code and add the marketplace:
@@ -114,8 +129,35 @@ Can we use <database>.<schema>.<table> for <your-intended-use>?
 ```
 
 Claude should call the Metatate Cloud tools and return an advisory decision
-with rationale, any obligations or conditions, and a `decision_id`. Feed that
-id to `/metatate:explain-decision` to see the decision's evidence.
+with rationale, any obligations or conditions, a `decision_id` (the published
+rule that decided it), and an `authorization_id` (the durable record of the
+answer). Feed either to `/metatate:explain-decision` to see the evidence.
+
+State *why* you want the data and the answer can change — purpose is evaluated,
+not just logged:
+
+```text
+Can we use <database>.<schema>.<table> for churn model training?
+Purpose ai.training.
+```
+
+## 5. What Gets Written
+
+Worth knowing before wiring these commands into automation:
+
+- Discovery, inspection, explanation, and request-status calls read published
+  state and write nothing.
+- `authorize_use` and `validate_query_context` record each answer as a durable,
+  citable decision record. That is what lets `/metatate:explain-decision` reopen
+  a decision weeks later. The record holds normalized, redacted evidence only —
+  never raw SQL and never the raw intended-use text.
+- `request_access` files a review request in the workspace's steward inbox. It
+  needs a `request`-scoped token, and the plugin asks you to confirm before every
+  call. It is never fired from a policy-review or release-gate sweep.
+
+Nothing in the plugin modifies your policies, deployments, publications, or
+governed data, and nothing executes, rewrites, or blocks a query. Every decision
+is advisory.
 
 Workspace admins can also see the calls you just made: open MCP → Tokens and
 follow the token's **View requests** link. Each entry shows the asset,

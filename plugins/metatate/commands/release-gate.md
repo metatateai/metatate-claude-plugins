@@ -19,12 +19,22 @@ Preferred sequence:
    the asset's `scenario_keys` as that intent.
 4. Use `authorize_use` for explicit intended-use questions, with transfer
    context for exports.
-5. Use `explain_why` with a returned `decision_id` when a decision needs
-   evidence.
+5. On both decision tools, pass a registry `purpose_key` when the change has a
+   stated reason for the data use. It is decision-bearing, so a gate run
+   without one can report review-required where the real purpose would have
+   been allowed. Record which purpose the gate evaluated under.
+6. Use `explain_why` when a decision needs evidence — `{"kind": "decision"}`
+   for a published rule, or the durable `authorization_id` / `validation_id`
+   returned by the two decision tools, which stay citable in later sessions
+   and make good CI artifacts.
 
 Map answers to the gate: `answered` with allow or `pass` → pass;
 `review_required` or a `warn` verdict → warn; deny, `fail`, or
 `not_enough_published_state` on a load-bearing asset → block. The result is
-advisory — report it with `decision_id` evidence and
-`publication.publication_id`, and recommend concrete fixes. Do not mutate
-policy or deploy changes.
+advisory — report it with `authorization_id` / `validation_id` /
+`decision_id` evidence and `publication.publication_id`, and recommend concrete
+fixes.
+
+Do not mutate policy or deploy changes, and never file a steward request from a
+gate run: `/metatate:request-access` writes to a real review queue and requires
+the user's explicit confirmation.

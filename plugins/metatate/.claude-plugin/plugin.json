@@ -1,8 +1,8 @@
 {
   "name": "metatate",
   "displayName": "Metatate",
-  "version": "0.2.1",
-  "description": "Use Metatate structured context and policy decisions from Claude Code through the Metatate Cloud MCP server.",
+  "version": "0.3.0",
+  "description": "Use Metatate structured context, purpose-aware policy decisions, decision evidence, and steward access requests from Claude Code through the Metatate Cloud MCP server.",
   "author": {
     "name": "Metatate"
   },
@@ -14,6 +14,8 @@
     "mcp",
     "data-policy",
     "claude-code",
-    "cloud"
+    "cloud",
+    "purpose-limitation",
+    "audit-evidence"
   ]
 }

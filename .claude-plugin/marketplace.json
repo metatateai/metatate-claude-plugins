@@ -9,8 +9,8 @@
       "name": "metatate",
       "displayName": "Metatate",
       "source": "./plugins/metatate",
-      "description": "Structured data context, authorization, query validation, and decision explanations for Claude Code via the Metatate Cloud MCP server.",
-      "version": "0.2.1",
+      "description": "Structured data context, purpose-aware authorization, query validation, citable decision evidence, and steward access requests for Claude Code via the Metatate Cloud MCP server.",
+      "version": "0.3.0",
       "author": {
         "name": "Metatate"
       },
@@ -23,7 +23,9 @@
         "mcp",
         "data-policy",
         "claude-code",
-        "cloud"
+        "cloud",
+        "purpose-limitation",
+        "audit-evidence"
       ]
     },
     {
