@@ -20,10 +20,33 @@ The plugin adds Claude Code commands for:
 
 - Discovering governed data context and canonical scenario keys.
 - Inspecting data meaning and active governance rules.
-- Asking Metatate whether a proposed data use is allowed.
+- Asking Metatate whether a proposed data use is allowed — stating *why* with a
+  structured `purpose_key`, which is evaluated and can change the answer.
 - Validating SQL or query context before execution or release.
-- Explaining authorization decisions from their `decision_id`.
+- Explaining a prior decision: a published rule, an authorization answer, or a
+  query validation.
+- Filing a steward review request when a use is blocked, and checking its
+  outcome.
 - Running advisory policy reviews and release gates.
+
+### What It Changes In Your Workspace
+
+Most of these commands only read published governance. Two of them record
+evidence, and one writes workflow state — worth knowing before you wire them
+into automation:
+
+| Commands | Effect on your workspace |
+| --- | --- |
+| `discover-context`, `inspect-data`, `inspect-rules`, `explain-decision`, `check-request` | Read only. Nothing is written. |
+| `authorize-use`, `validate-query` | Return an advisory answer **and** record it as a durable, citable decision record, so it can be re-explained later. |
+| `request-access` | Files a review request in your workspace's steward inbox. Requires a token with the `request` scope, and the plugin asks you to confirm before every call. |
+
+`policy-review` and `release-gate` compose the tools above, so they inherit the
+same effects — they read and they record decision evidence, and they are
+explicitly barred from filing steward requests.
+
+No command modifies your policies, deployments, publications, or governed data,
+and none executes, rewrites, or blocks a query. Every decision is advisory.
 
 ## Install
 
@@ -82,18 +105,37 @@ token in shell history:
 - `/metatate:authorize-use`
 - `/metatate:validate-query`
 - `/metatate:explain-decision`
+- `/metatate:request-access`
+- `/metatate:check-request`
 - `/metatate:policy-review`
 - `/metatate:release-gate`
 
-The plugin expects the MCP server to expose the Metatate Cloud tools:
+The plugin expects the MCP server to expose the nine Metatate Cloud tools:
 
-- `discover_context`
-- `get_decision_context`
-- `inspect_data_meaning`
-- `inspect_governance_rules`
-- `authorize_use`
-- `validate_query_context`
-- `explain_why`
+| Tool | Requires scope | Advertises `readOnlyHint` |
+| --- | --- | --- |
+| `discover_context` | `read` | `true` |
+| `get_decision_context` | `read` | `true` |
+| `inspect_data_meaning` | `read` | `true` |
+| `inspect_governance_rules` | `read` | `true` |
+| `authorize_use` | `read` | `true` |
+| `validate_query_context` | `read` | `true` |
+| `explain_why` | `read` | `true` |
+| `request_access` | `request` | `false` |
+| `check_request` | `read` | `true` |
+
+`authorize_use` and `validate_query_context` advertise `readOnlyHint: true` and
+never change governed state, but they do write a durable decision record for the
+answer they return. `request_access` is the only tool that writes workflow
+state, and it advertises that honestly.
+
+## Token Scopes
+
+Workspace tokens are issued with `read`, or with `read` plus `request`. A
+read-only token drives eight of the nine tools; `request_access` answers
+`insufficient_scope` on it. Ask a workspace admin for a `request`-scoped token
+only if you want the review-request workflow — everything else works without
+it.
 
 For full setup instructions, see the marketplace README and docs:
 

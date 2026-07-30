@@ -52,6 +52,91 @@ jobs:
             fi
           done
 
+      # ---------------------------------------------------------------------
+      # Claim gates for the Metatate Cloud plugin. This is a public
+      # distribution surface: the failure mode we guard against is copy that
+      # outruns (or lags) the shipped MCP contract. Sources of truth live in
+      # metatate-saas — `packages/mcp-core/src/tools.ts` (MCP_TOOLS) and
+      # `src/contracts.ts` (annotations, scopes, descriptions).
+      # ---------------------------------------------------------------------
+      - name: Cloud plugin advertises all nine tools
+        run: |
+          surfaces="plugins/metatate/skills/metatate-governance/SKILL.md plugins/metatate/README.md README.md"
+          tools="discover_context get_decision_context inspect_data_meaning inspect_governance_rules authorize_use validate_query_context explain_why request_access check_request"
+          status=0
+          for surface in $surfaces; do
+            for tool in $tools; do
+              if ! grep -q "$tool" "$surface"; then
+                echo "::error file=${surface},title=missing tool::${surface} does not mention ${tool} — the Cloud inventory is NINE tools" >&2
+                status=1
+              fi
+            done
+          done
+          exit $status
+
+      - name: Cloud plugin does not claim the tools are read-only
+        run: |
+          # `request_access` writes workflow state; `authorize_use` and
+          # `validate_query_context` write durable decision records. Any
+          # blanket read-only claim is false on the wire. Prose is flattened
+          # first so a claim split across a line break is still caught.
+          status=0
+          surfaces="plugins/metatate/skills/metatate-governance/SKILL.md plugins/metatate/README.md README.md docs/metatate-cloud-install.md docs/troubleshooting.md examples/prompts.md"
+          for surface in $surfaces; do
+            flat="$(tr '\n' ' ' < "$surface" | tr -s ' ')"
+            for claim in \
+              'tools are read-only' \
+              'tools are read only' \
+              'never changes the decision' \
+              'never changes the verdict' \
+              'block, or write anything'
+            do
+              if printf '%s' "$flat" | grep -qiF "$claim"; then
+                echo "::error file=${surface},title=retired claim::${surface} contains the retired claim \"${claim}\"" >&2
+                status=1
+              fi
+            done
+          done
+          exit $status
+
+      - name: Cloud plugin gates request_access behind user confirmation
+        run: |
+          status=0
+          cmd=plugins/metatate/commands/request-access.md
+          skill=plugins/metatate/skills/metatate-governance/SKILL.md
+          for surface in "$cmd" "$skill"; do
+            flat="$(tr '\n' ' ' < "$surface" | tr -s ' ')"
+            printf '%s' "$flat" | grep -qi 'explicit user confirmation' || {
+              echo "::error file=${surface},title=missing confirmation gate::${surface} must require explicit user confirmation before request_access" >&2
+              status=1
+            }
+          done
+          # The sweep commands must never file a request autonomously.
+          for surface in plugins/metatate/commands/policy-review.md plugins/metatate/commands/release-gate.md; do
+            grep -q 'request-access' "$surface" || {
+              echo "::error file=${surface},title=missing request-lane bar::${surface} must state that it does not file steward requests" >&2
+              status=1
+            }
+          done
+          exit $status
+
+      - name: Snowflake plugin does not advertise Cloud-only behaviour
+        run: |
+          # The Snowflake Native App has no purpose registry, no decision
+          # ledger, and no request lane. Advertising them there would be a
+          # false claim; correct Snowflake copy in its own change instead.
+          # NOTE: `validation_id` is deliberately absent from this list — the
+          # Snowflake `explain-why` tool genuinely accepts it. Only Cloud-only
+          # surfaces are forbidden here.
+          status=0
+          for token in purpose_key request_access check_request authorization_id insufficient_scope not_currently_effective; do
+            if grep -rqF "$token" plugins/metatate-snow; then
+              echo "::error title=cross-platform claim::plugins/metatate-snow mentions ${token}, which the Snowflake implementation does not have" >&2
+              status=1
+            fi
+          done
+          exit $status
+
       - name: Validate cloud helper shell syntax
         run: bash -n plugins/metatate/bin/metatate-cloud-mcp-add
 

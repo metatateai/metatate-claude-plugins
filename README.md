@@ -54,7 +54,8 @@ credentials in this repository.
 
 - Slash commands that map to Metatate's decision workflows: discover governed
   assets, inspect meaning and rules, authorize use, validate query context,
-  explain decisions, review policy coverage, and run advisory release gates.
+  explain decisions, review policy coverage, and run advisory release gates —
+  plus, on Metatate Cloud, filing and tracking steward review requests.
 - A Claude skill that keeps Claude grounded in Metatate as the decision layer
   instead of guessing from schema names, copied policy text, or local code
   alone.
@@ -162,8 +163,9 @@ Can we use <database>.<schema>.<table> for <your-intended-use>?
 ```
 
 Claude should call the Metatate Cloud tools and return an advisory decision
-with rationale, conditions, and a `decision_id` you can feed to
-`/metatate:explain-decision`.
+with rationale, conditions, a `decision_id` (the published rule that decided
+it), and an `authorization_id` (the durable record of the answer). Either can
+be fed to `/metatate:explain-decision`.
 
 For the full walkthrough, see
 [docs/metatate-cloud-install.md](docs/metatate-cloud-install.md).
@@ -176,18 +178,53 @@ For the full walkthrough, see
 - `/metatate:authorize-use`
 - `/metatate:validate-query`
 - `/metatate:explain-decision`
+- `/metatate:request-access`
+- `/metatate:check-request`
 - `/metatate:policy-review`
 - `/metatate:release-gate`
 
-The Metatate Cloud MCP server exposes these tools:
+The Metatate Cloud MCP server exposes nine tools:
 
-- `discover_context`
-- `get_decision_context`
-- `inspect_data_meaning`
-- `inspect_governance_rules`
-- `authorize_use`
-- `validate_query_context`
-- `explain_why`
+| Tool | What it does | Effect |
+| --- | --- | --- |
+| `discover_context` | Find governed assets, filter and page through them | Read |
+| `get_decision_context` | Ranked published rules for an asset | Read |
+| `inspect_data_meaning` | Meaning, classification, PII, masking facts | Read |
+| `inspect_governance_rules` | Active rules as authored | Read |
+| `authorize_use` | Advisory decision for a proposed use | Advisory answer + durable decision record |
+| `validate_query_context` | Advisory verdict for SQL or query context | Advisory answer + durable decision record |
+| `explain_why` | Explain a published rule, an authorization, or a validation | Read |
+| `request_access` | File a steward review request | **Writes workflow state** (needs the `request` token scope) |
+| `check_request` | Status of a request this token filed | Read |
+
+Eight of the nine advertise `readOnlyHint: true`; `request_access` advertises
+`readOnlyHint: false` because it writes. None of the nine modifies your
+policies, deployments, publications, or governed data, and none executes,
+rewrites, or blocks a query.
+
+`authorize_use` and `validate_query_context` record the answer they return as a
+durable, citable decision record — evidence about the decision, not a change to
+governance. That record is what makes `explain_why` able to reopen a decision in
+a later session, and what CI gates can attach as an audit artifact.
+
+Because `request_access` files a task a human will act on, the plugin asks for
+explicit confirmation before every call and never files one from a
+`/metatate:policy-review` or `/metatate:release-gate` sweep.
+
+### Purpose Keys (Metatate Cloud)
+
+`authorize_use` and `validate_query_context` accept an optional `purpose_key` —
+*why* the data is being used, from a closed global registry (`ai.training`,
+`marketing.advertising`, `fraud.detection`, and 11 more). It is
+**decision-bearing**: it is matched against the policy's authored permitted and
+prohibited uses, so a prohibited match denies, a permitted match can allow, and
+an unmatched or omitted purpose yields review rather than a permitted-uses
+allow wherever usage rules apply. The same asset and the same SQL can therefore
+answer differently under different purposes.
+
+Its reach is bounded: purpose substitutes usage rules only. It can never erase a
+deny, mask, condition, retention, transfer, or AI restriction from another rule
+family, and it never unlocks anything on its own.
 
 ## Metatate on Snowflake (`metatate-snow`)
 
@@ -370,6 +407,8 @@ Start with [docs/troubleshooting.md](docs/troubleshooting.md).
 | --- | --- | --- |
 | Metatate Cloud: every call returns `unauthorized`. | Token missing, expired, revoked, or mistyped — the server never says which. | Mint a new token in the workspace Tokens tab and re-register with `metatate-cloud-mcp-add --run`. |
 | Metatate Cloud: calls fail with `invalid_parameters` on flat `table_name`-style arguments. | The Snowflake plugin's contract is driving instead of the Cloud plugin's. (Hyphenated tool names alone are tolerated — the Cloud server accepts them as 1:1 aliases — but its strict schemas reject Snowflake-shaped arguments.) | Install `metatate` (not `metatate-snow`) for Cloud workspaces; keep exactly one of the two installed. |
+| Metatate Cloud: `/metatate:request-access` returns `insufficient_scope`. | The token carries only the `read` scope. | Have a workspace admin issue or rotate a token that also grants `request`, then re-register. The other eight tools need only `read`. |
+| Metatate Cloud: `invalid_parameters` on a `purpose_key`. | The value is not in the closed purpose registry — it is matched byte-exactly, and a scenario key is not a purpose key. | Use a registry key (`ai.training`, `analytics.reporting`, `marketing.advertising`, …). Omitting `purpose_key` is valid, but where usage rules apply an absent purpose yields review rather than an allow. |
 | Snowflake: `The role ALL requested has been explicitly blocked for use with this application.` | Claude requested the user's default role or secondary role `ALL`. | Re-register MCP with `--snowflake-role <role>` so Claude sends `session:role:<role>`, and confirm the OAuth integration allows the same role. |
 | Snowflake: browser login succeeds but Claude still shows disconnected. | Callback port or redirect URI mismatch. | Keep Snowflake `OAUTH_REDIRECT_URI` and Claude `callbackPort` aligned, normally `http://localhost:8080/callback`. |
 | Claude cannot find Metatate tools. | MCP URL or server registration is wrong. | Cloud: copy the endpoint from the Connect tab and check `curl <base>/health`. Snowflake: confirm the URL points to `METATATE_APP.CORE.METATATE_MCP`. |
@@ -381,11 +420,22 @@ Start with [docs/troubleshooting.md](docs/troubleshooting.md).
 - Metatate Cloud authenticates with workspace-issued bearer tokens; Snowflake
   authenticates the user through OAuth. Both secrets live only in the user's
   local Claude configuration, never in this repository.
-- Use least-privilege workspace tokens and Snowflake roles.
+- Use least-privilege workspace tokens and Snowflake roles. On Metatate Cloud,
+  issue `read`-only tokens unless a user needs the review-request workflow; the
+  `request` scope is what allows `request_access` to write.
 - On Metatate Cloud, every tool call is logged server-side with allow-listed
   fields only (asset path, scenario key, answer state, decision, error code —
   never SQL or intended-use text). Workspace admins can audit per-token request
   history under MCP → Tokens → View requests.
+- `authorize_use` and `validate_query_context` also record a durable decision
+  record for each answer. Those records hold normalized, redacted evidence only
+  — never raw SQL and never the raw intended-use text. Raw content is stored
+  separately, is admin/owner-only, and only when the workspace turns the privacy
+  switch on; no MCP tool ever returns it.
+- `request_access` is the only tool that writes workflow state. The plugin asks
+  for explicit confirmation before each call and never files a request from a
+  policy-review or release-gate sweep. Optional request notes follow the same
+  privacy switch and are never echoed back by any tool.
 - The default workflows operate on metadata, policy context, query text,
   intended use, and decision records. They should not request raw row-level
   data unless your organization explicitly allows that pattern.

@@ -23,6 +23,16 @@ Show governed assets I can inspect, with their scenario keys.
 Find governed assets in database acmecloud_demo, schema public.
 ```
 
+```text
+/metatate:discover-context
+Which governed assets contain PII? Page through them if there is more than one
+page.
+```
+
+Filters (`domain`, `sensitivity`, `pii`, `compliance_tag`) are applied
+server-side; pages carry a `next_cursor` that must be resent with the same
+filters.
+
 ### Inspect Data Meaning
 
 ```text
@@ -78,6 +88,47 @@ AI workloads resolve through the agent-lane `ai.*` scenario keys the asset
 lists in `discover_context` (here `ai.retrieval_context`); the full-estate
 sample also publishes `ai.training` and `ai.inference` rules.
 
+### State The Purpose — It Changes The Answer
+
+`purpose_key` is evaluated, not just recorded. On the AcmeCloud full estate the
+`sharing.internal` rule for `customers` permits exactly one use,
+`analytics.reporting`, so the same asset and the same scenario answer three
+different ways:
+
+```text
+/metatate:authorize-use
+Can we share acmecloud_demo.public.customers internally
+(scenario sharing.internal)? Do not state a purpose.
+```
+
+```text
+/metatate:authorize-use
+Same question, scenario sharing.internal, purpose analytics.reporting.
+```
+
+```text
+/metatate:authorize-use
+Same question, scenario sharing.internal, purpose marketing.advertising.
+```
+
+Measured against the live demo estate:
+
+| Purpose | Answer |
+| --- | --- |
+| omitted | `review_required` / `require_review`, `can_proceed_now: false` |
+| `analytics.reporting` | `answered` / `allow`, `can_proceed_now: true` |
+| `marketing.advertising` | `review_required` / `require_review`, `can_proceed_now: false` |
+
+An omitted purpose is not neutral: where usage rules apply, it yields review
+rather than a permitted-uses allow. A purpose that does not match does not ride
+that allow either.
+
+Purpose reaches usage rules and nothing else. `ai.inference` on the same table
+is governed by an AI rule with no usage rule participating, so there the answer
+is `allow` whether or not a purpose is passed — purpose adds no restriction
+where no usage rule applies, and it can never erase a mask, transfer condition,
+or AI restriction from another policy.
+
 ### Validate Query Context
 
 ```text
@@ -120,6 +171,53 @@ rules the query touches.
 Explain decision <decision_id-from-a-previous-authorize-answer> and tell me
 what policy evidence mattered.
 ```
+
+```text
+/metatate:explain-decision
+Reopen authorization <authorization_id-from-a-previous-authorize-answer>. What
+purpose and actor role did it evaluate under, and is that publication still
+current?
+```
+
+```text
+/metatate:explain-decision
+Explain validation <validation_id-from-a-previous-validate-answer> and list the
+per-finding results.
+```
+
+The `decision_id` explains a published rule; `authorization_id` and
+`validation_id` reopen the durable record of a past answer, including the
+purpose and actor role it used. Records never contain the raw SQL or the raw
+intended-use text.
+
+### Request Steward Review
+
+Only useful with a token that carries the `request` scope. The plugin asks for
+confirmation before filing anything.
+
+```text
+/metatate:request-access
+That marketing use was denied. File a review request for it, citing that
+authorization.
+```
+
+Claude should show what it is about to file and wait for your go-ahead. If the
+use has since become allowed, the server refuses with `use_not_blocked` and
+writes nothing.
+
+```text
+/metatate:check-request
+What happened to request <request_id>?
+```
+
+```text
+/metatate:check-request
+The exception was granted — retry that authorization using it.
+```
+
+A granted, `active` exception is retried through `authorize_use` with
+`satisfied_conditions`. Only trust it if the new answer cites the exception in
+`satisfied_exceptions`.
 
 ### Review A Local Change
 

@@ -48,6 +48,42 @@ The workspace's metered MCP-call quota for the billing period is exhausted —
 every tool call meters one call. This is not fixable client-side; review the
 workspace plan and usage.
 
+### `insufficient_scope` On `/metatate:request-access`
+
+The token carries only the `read` scope. Eight of the nine Cloud tools need
+`read`; `request_access` — the one tool that writes workflow state — needs
+`request` as well. Scopes are set when a token is issued, so a workspace admin
+must issue or rotate a token that grants `request`, then re-register the server.
+The refusal happens before the tool runs, so nothing was filed.
+
+Do not retry after this error, and do not treat it as a connection problem: the
+rest of the plugin works on a read-only token.
+
+### `invalid_parameters` On A `purpose_key`
+
+`purpose_key` is matched byte-exactly against a closed registry, so
+`AI.TRAINING`, `ai_training`, a value with leading or trailing whitespace, and
+any key outside the registry are rejected and the call never runs. The v1 keys
+are:
+
+```text
+analytics.reporting        operations.support        fraud.detection
+compliance.reporting       compliance.audit          marketing.advertising
+marketing.personalization  ai.training               ai.evaluation
+ai.inference               ai.third_party_export     sharing.external
+sharing.third_party        security.incident_response
+```
+
+A common cause is copying a `scenario_key` into the `purpose_key` slot. The two
+vocabularies are separate and only partly overlap: `ai.training`,
+`ai.inference`, `ai.evaluation`, `analytics.reporting`, and `operations.support`
+are valid in both and mean different things (*which canonical question* versus
+*why*), while `purpose.prohibited_use` and `residency.cross_border_transfer` are
+scenarios only.
+
+Omitting `purpose_key` is always valid, but it is not neutral: where usage rules
+apply, an absent purpose yields review instead of a permitted-uses allow.
+
 ### Calls Fail With `invalid_parameters` (Snowflake-Shaped Arguments)
 
 Metatate Cloud lists snake_case tools (`discover_context`, `authorize_use`)
@@ -218,3 +254,21 @@ Metatate is the source of truth for governance decisions. Capture:
 
 Then review the decision with `/metatate:explain-decision` (Metatate Cloud) or
 `/metatate-snow:explain-decision` (Snowflake).
+
+On Metatate Cloud, three inputs commonly explain a surprising answer:
+
+- **Purpose.** `purpose_key` is decision-bearing. The same asset can answer
+  `allow` under one purpose, `deny` under another, and `require_review` when no
+  purpose was passed at all. Check `evaluated_purpose` in the answer.
+- **Actor role.** The evaluated role is the token's bound role, never anything
+  the prompt supplied. Check `evaluated_actor_role`; if it is `null`, any rule
+  addressed to a role falls back to review by design.
+- **Time.** A `not_enough_published_state` answer with reason
+  `not_currently_effective` means governance for that asset and scenario exists
+  but is outside its validity window at `evaluated_at` — not that nothing is
+  published.
+
+For a decision from an earlier session, `/metatate:explain-decision` reopens the
+durable record: pass the `authorization_id` from `authorize_use` or the
+`validation_id` from `validate_query_context`, not just the `decision_id`. The
+record also reports whether the publication that produced it is still current.
