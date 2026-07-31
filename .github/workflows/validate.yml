@@ -122,12 +122,9 @@ jobs:
 
       - name: Snowflake plugin does not advertise Cloud-only behaviour
         run: |
-          # The Snowflake Native App has no purpose registry, no decision
-          # ledger, and no request lane. Advertising them there would be a
-          # false claim; correct Snowflake copy in its own change instead.
-          # NOTE: `validation_id` is deliberately absent from this list — the
-          # Snowflake `explain-why` tool genuinely accepts it. Only Cloud-only
-          # surfaces are forbidden here.
+          # The Snowflake Native App has its own decision/validation records,
+          # but no Cloud purpose registry, Cloud authorization receipt, or
+          # request lane. Only Cloud-only surfaces are forbidden here.
           status=0
           for token in purpose_key request_access check_request authorization_id insufficient_scope not_currently_effective; do
             if grep -rqF "$token" plugins/metatate-snow; then
@@ -135,6 +132,38 @@ jobs:
               status=1
             fi
           done
+          exit $status
+
+      - name: Snowflake plugin pins both supported explanation references
+        run: |
+          status=0
+          skill=plugins/metatate-snow/skills/metatate-governance/SKILL.md
+          explain=plugins/metatate-snow/commands/explain-decision.md
+          validate=plugins/metatate-snow/commands/validate-query.md
+
+          for surface in "$skill" "$explain"; do
+            for token in decision_id validation_id; do
+              if ! grep -qF "$token" "$surface"; then
+                echo "::error file=${surface},title=missing Snowflake reference::${surface} must document ${token}" >&2
+                status=1
+              fi
+            done
+          done
+          if ! grep -qF validation_id "$validate"; then
+            echo "::error file=${validate},title=missing Snowflake reference::validate-query must report validation_id" >&2
+            status=1
+          fi
+
+          # Positive calibration: the supported token must remain present
+          # while the Cloud-only authorization receipt remains absent.
+          grep -rqF validation_id plugins/metatate-snow || {
+            echo "::error title=guard calibration::validation_id is supported and must not be swept from the Snowflake plugin" >&2
+            status=1
+          }
+          if grep -rqF authorization_id plugins/metatate-snow; then
+            echo "::error title=guard calibration::authorization_id is Cloud-only and must stay absent from the Snowflake plugin" >&2
+            status=1
+          fi
           exit $status
 
       - name: Validate cloud helper shell syntax
