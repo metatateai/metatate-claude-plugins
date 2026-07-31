@@ -459,3 +459,47 @@ manually.
 
 For enterprise rollout, teams can pin the Claude marketplace to a branch or tag
 when they add the marketplace, then move to a newer tag after internal testing.
+
+### Release verification and recovery
+
+Claude Code installs `plugin` or `plugin@marketplace`; it does **not** expose a
+`plugin@marketplace@version` install form. A plugin version is selected by the
+marketplace content, not by a suffix on the install command. See the official
+[plugin install reference](https://code.claude.com/docs/en/plugins-reference#plugin-install)
+and [Git marketplace ref syntax](https://code.claude.com/docs/en/discover-plugins#add-from-other-git-hosts).
+
+Our default recovery model is **correct-forward**: release an immutable tag,
+and if it is faulty, publish a new patch after the normal validation and clean
+install smoke. Do not move or overwrite a published tag.
+
+For a controlled rollback test or a temporarily pinned enterprise rollout,
+pin the **marketplace source** with a full Git URL and `#<branch-or-tag>`, then
+install the normal `plugin@marketplace` identifier:
+
+```bash
+claude plugin marketplace add \
+  https://github.com/metatateai/metatate-claude-plugins.git#metatate-v0.2.1
+claude plugin install metatate@metatate-claude-plugins --scope user
+claude plugin list --json
+```
+
+This pins the entire repository snapshot, not one plugin. Both `metatate` and
+`metatate-snow` resolve from that tag, so verify both before using this as an
+organization-wide rollback. On an existing profile, changing the source
+requires removing the marketplace first; that action also uninstalls every
+plugin installed from it. Plan the interruption and record which plugins and
+scopes must be restored.
+
+Return to the current release channel by removing the pinned marketplace,
+adding the default source, and reinstalling each plugin your profile used:
+
+```bash
+claude plugin marketplace remove metatate-claude-plugins
+claude plugin marketplace add metatateai/metatate-claude-plugins
+claude plugin install metatate@metatate-claude-plugins --scope user
+# Reinstall metatate-snow too if that profile used it.
+claude plugin list --json
+```
+
+Run release verification in a disposable `CLAUDE_CONFIG_DIR` so source-pin
+tests cannot disturb a developer's normal marketplace or plugin state.
