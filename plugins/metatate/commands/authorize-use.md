@@ -20,7 +20,8 @@ Collect or infer:
   `compliance.reporting`, `compliance.audit`, `marketing.advertising`,
   `marketing.personalization`, `ai.training`, `ai.evaluation`, `ai.inference`,
   `ai.third_party_export`, `sharing.external`, `sharing.third_party`,
-  `security.incident_response`. Anything else is rejected outright — never
+  `security.incident_response`, `research.general`, `commercial.general`.
+  Anything else is rejected outright — never
   invent one, and never move a `scenario_key` value into this slot because it
   looks similar
 - optional `scenario_key`: only a canonical key already seen in
@@ -33,6 +34,9 @@ Collect or infer:
   asset's transfer scenario key (usually `residency.cross_border_transfer`)
   as `scenario_key` — free text like "export" can map to a different
   scenario and miss the transfer rules
+- `data_access_context: {"as_of": "<ISO-8601 timestamp>"}` when the proposed
+  use needs a reproducible date-of access window. Rolling windows are anchored
+  by the server at `evaluated_at`; do not supply a client clock as their anchor
 - `satisfied_conditions` only when the user has a granted exception id to
   cite: `[{"kind": "approval", "exception_id": "<uuid>"}]`. The server verifies
   it; a `not_verified` echo means it did not apply, and the server will not say
@@ -45,6 +49,12 @@ conditions (approval, anonymize-first, role), prohibitions, `next_actions`,
 `/metatate:explain-decision` on the returned ids. On `scenario_unresolved`,
 fetch the asset's `scenario_keys` via `discover_context` and ask the user to
 pick — do not retry with a guessed key.
+
+If the answer includes an `access_window` condition, report its `time_column`,
+`window_type`, `lookback_days`, `anchor_at`, and `lower_bound_at`. Missing
+purpose/as-of/role context fails closed as
+`review_required / access_window_context_required`; never widen or approximate
+the window.
 
 The answer is advisory; never present it as enforcement. Metatate does record
 the answer as a durable, citable decision record before returning it — that is

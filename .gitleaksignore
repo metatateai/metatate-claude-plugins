@@ -1,0 +1,3 @@
+# Historical CI fixture: inert, deterministic test input used to prove the
+# helper never printed its token. Current CI derives it at runtime instead.
+d3b2a155114c0a66ea7ead302ef303567334d4b0:.github/workflows/validate.yml:generic-api-key:52

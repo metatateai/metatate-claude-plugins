@@ -10,7 +10,7 @@
       "displayName": "Metatate",
       "source": "./plugins/metatate",
       "description": "Structured data context, purpose-aware authorization, query validation, citable decision evidence, and steward access requests for Claude Code via the Metatate Cloud MCP server.",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "author": {
         "name": "Metatate"
       },

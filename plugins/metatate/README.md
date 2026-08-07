@@ -9,10 +9,10 @@ Metatate Cloud MCP server — the hosted, cross-platform Metatate workspace.
 
 No Metatate workspace yet?
 [Create a free account](https://app.getmetatate.com/sign-up?ref=claude-plugins)
-and load the AcmeCloud sample workspace from the dashboard's "New here?"
+and load the Customer 360 sample workspace from the dashboard's "New here?"
 banner to get a governed workspace in minutes — the starter sample publishes
-5 governed tables under 4 policies, and "Load the full estate" expands it to
-9 tables and 15 policies for the review and release-gate workflows.
+5 governed tables under 6 policies, and "Load the full estate" expands it to
+12 catalog tables and 20 policies for the review and release-gate workflows.
 
 ## What It Does
 

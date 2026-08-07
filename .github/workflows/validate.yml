@@ -120,13 +120,53 @@ jobs:
           done
           exit $status
 
+      - name: Cloud plugin pins purpose-bound access windows
+        run: |
+          # Positive pins keep the guard semantic: the Cloud plugin must teach
+          # both tools' shared input, both window types, both new purposes, and
+          # the fail-closed outcome. A denylist alone would only ban words.
+          status=0
+          skill=plugins/metatate/skills/metatate-governance/SKILL.md
+          authorize=plugins/metatate/commands/authorize-use.md
+          validate=plugins/metatate/commands/validate-query.md
+          prompts=examples/prompts.md
+
+          for surface in "$skill" "$authorize" "$validate" "$prompts"; do
+            flat="$(tr '\n' ' ' < "$surface" | tr -s ' ')"
+            for token in data_access_context access_window; do
+              if ! printf '%s' "$flat" | grep -qF "$token"; then
+                echo "::error file=${surface},title=missing access-window contract::${surface} must mention ${token}" >&2
+                status=1
+              fi
+            done
+          done
+
+          for token in research.general commercial.general rolling as_of access_window_context_required; do
+            if ! grep -qF "$token" "$skill"; then
+              echo "::error file=${skill},title=incomplete access-window contract::skill must pin ${token}" >&2
+              status=1
+            fi
+          done
+
+          # The validation command must bind proof to the policy's exact time
+          # column and reject a broader predicate; authorization by itself is
+          # not proof that SQL stayed inside the returned window.
+          flat_validate="$(tr '\n' ' ' < "$validate" | tr -s ' ')"
+          for claim in time_column wider 'fails closed'; do
+            if ! printf '%s' "$flat_validate" | grep -qiF "$claim"; then
+              echo "::error file=${validate},title=incomplete SQL proof guidance::validate-query must state ${claim}" >&2
+              status=1
+            fi
+          done
+          exit $status
+
       - name: Snowflake plugin does not advertise Cloud-only behaviour
         run: |
           # The Snowflake Native App has its own decision/validation records,
           # but no Cloud purpose registry, Cloud authorization receipt, or
           # request lane. Only Cloud-only surfaces are forbidden here.
           status=0
-          for token in purpose_key request_access check_request authorization_id insufficient_scope not_currently_effective; do
+          for token in purpose_key data_access_context access_window request_access check_request authorization_id insufficient_scope not_currently_effective; do
             if grep -rqF "$token" plugins/metatate-snow; then
               echo "::error title=cross-platform claim::plugins/metatate-snow mentions ${token}, which the Snowflake implementation does not have" >&2
               status=1
@@ -174,8 +214,12 @@ jobs:
 
       - name: Validate cloud helper print mode never leaks tokens
         run: |
+          # Compute the secret-shaped negative control at runtime. Committing a
+          # token-shaped literal to prove a redaction helper works makes the
+          # repository itself fail secret scanning.
+          test_token="mtt_$(node -e "process.stdout.write(require('crypto').createHash('sha256').update('metatate-helper-redaction-fixture').digest('hex'))")"
           output="$(
-            METATATE_MCP_TOKEN=mtt_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+            METATATE_MCP_TOKEN="$test_token" \
             plugins/metatate/bin/metatate-cloud-mcp-add \
               --url https://mcp.example.test \
               --config-scope user 2>/dev/null
@@ -185,7 +229,7 @@ jobs:
           printf '%s' "$output" | grep -q 'mcp.example.test/mcp'
           printf '%s' "$output" | grep -q -- '--scope user'
           printf '%s' "$output" | grep -q 'your-access-token'
-          if printf '%s' "$output" | grep -q 'mtt_0123456789abcdef'; then
+          if printf '%s' "$output" | grep -q "${test_token:0:20}"; then
             echo 'real token leaked into print-mode output' >&2
             exit 1
           fi

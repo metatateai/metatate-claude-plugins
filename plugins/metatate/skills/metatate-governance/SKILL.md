@@ -105,7 +105,8 @@ It files a durable review request in the workspace's steward inbox.
 - `inspect_governance_rules`: required `asset`, optional `scenario_key`. Also
   served as authored, and carries `evaluated_at`.
 - `authorize_use`: required `asset` and free-text `use` (max 2000 chars);
-  optional `scenario_key`, `purpose_key` (see below), `on_behalf_of`,
+  optional `scenario_key`, `purpose_key` (see below), `data_access_context`
+  (`{"as_of": "<ISO-8601 timestamp>"}`), `on_behalf_of`,
   `satisfied_conditions`, and transfer context — `operation`, `destination`
   (`{"system": ..., "jurisdiction": ...}`, at least one field), and
   `consumer_jurisdiction` — as short identifier tokens (max 64 chars). With
@@ -117,7 +118,7 @@ It files a durable review request in the workspace's steward inbox.
   record — alongside `decision_id`, the winning serving row.
 - `validate_query_context`: required `sql` (max 100k chars); optional
   `default_database`, `default_schema`, an intent (`scenario_key` or `use`),
-  `purpose_key`, `on_behalf_of`, and the same transfer context. Without
+  `purpose_key`, `data_access_context`, `on_behalf_of`, and the same transfer context. Without
   intent, only always-applicable read controls and rules on columns the query
   references participate; `SELECT *` pulls column rules in. Answers carry
   `validation_id` and a `finding_id` per finding.
@@ -154,18 +155,20 @@ non-purpose row survives. Purpose alone never unlocks anything.
 Purpose is also recorded as decision evidence (`evaluated_purpose` in the
 answer) and scopes verification of a granted exception.
 
-The v1 registry keys:
+The current registry keys:
 
 ```text
 analytics.reporting        operations.support        fraud.detection
 compliance.reporting       compliance.audit          marketing.advertising
 marketing.personalization  ai.training               ai.evaluation
 ai.inference               ai.third_party_export     sharing.external
-sharing.third_party        security.incident_response
+sharing.third_party        security.incident_response research.general
+commercial.general
 ```
 
 Category tokens (the part before the dot) are `analytics`, `operations`,
-`fraud`, `compliance`, `marketing`, `ai`, `sharing`, `security`, `custom`.
+`fraud`, `compliance`, `marketing`, `ai`, `sharing`, `security`, `research`,
+`commercial`, `custom`.
 
 Rules for using it:
 
@@ -187,6 +190,25 @@ Rules for using it:
 - `on_behalf_of` (optional, both tools) is audit metadata only. It is
   decision-neutral: putting a role name in it changes nothing, and it is never
   echoed back.
+
+## Purpose-Bound Data Access Windows
+
+An `access_window` instruction is an enforceable restriction independent of
+`usage_guidance`. The policy selects a window from the exact token-bound actor
+role plus `purpose_key`:
+
+- `rolling` windows are anchored at the server's `evaluated_at` timestamp;
+- `as_of` windows require `data_access_context: {"as_of": "<ISO-8601>"}`;
+- missing purpose/as-of context, a role mismatch, or an unmatched rule fails
+  closed with `review_required / access_window_context_required`.
+
+Relay the returned `access_window` condition exactly: `time_column`,
+`window_type`, `lookback_days`, `anchor_at`, and `lower_bound_at`. For SQL,
+call `validate_query_context` with the same purpose and data-access context. A
+query passes only when its predicate proves a bound no wider than the policy
+window; an absent, broader, ambiguous, `OR`, or negated bound fails. Never
+derive a client-side clock anchor or claim authorization alone proves the SQL
+stayed inside its window.
 
 ## Explaining Decisions (`explain_why`)
 
