@@ -214,8 +214,12 @@ jobs:
 
       - name: Validate cloud helper print mode never leaks tokens
         run: |
+          # Compute the secret-shaped negative control at runtime. Committing a
+          # token-shaped literal to prove a redaction helper works makes the
+          # repository itself fail secret scanning.
+          test_token="mtt_$(node -e "process.stdout.write(require('crypto').createHash('sha256').update('metatate-helper-redaction-fixture').digest('hex'))")"
           output="$(
-            METATATE_MCP_TOKEN=mtt_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+            METATATE_MCP_TOKEN="$test_token" \
             plugins/metatate/bin/metatate-cloud-mcp-add \
               --url https://mcp.example.test \
               --config-scope user 2>/dev/null
@@ -225,7 +229,7 @@ jobs:
           printf '%s' "$output" | grep -q 'mcp.example.test/mcp'
           printf '%s' "$output" | grep -q -- '--scope user'
           printf '%s' "$output" | grep -q 'your-access-token'
-          if printf '%s' "$output" | grep -q 'mtt_0123456789abcdef'; then
+          if printf '%s' "$output" | grep -q "${test_token:0:20}"; then
             echo 'real token leaked into print-mode output' >&2
             exit 1
           fi
