@@ -7,8 +7,8 @@ the second for the Snowflake Native App plugin (`metatate-snow`).
 ## Metatate Cloud
 
 Asset references on Metatate Cloud are structured lowercase identifiers. The
-examples below use the AcmeCloud demo domain that ships with the public
-Metatate examples (`acmecloud_demo.public.customers` and friends) — replace
+examples below use the Customer 360 demo domain that ships with the public
+Metatate examples (`master.public.customers` and friends) — replace
 them with your own governed assets.
 
 ### Discover Governed Context
@@ -20,7 +20,7 @@ Show governed assets I can inspect, with their scenario keys.
 
 ```text
 /metatate:discover-context
-Find governed assets in database acmecloud_demo, schema public.
+Find governed assets in database master, schema public.
 ```
 
 ```text
@@ -37,12 +37,12 @@ filters.
 
 ```text
 /metatate:inspect-data
-Explain the governed meaning of acmecloud_demo.public.customers.
+Explain the governed meaning of master.public.customers.
 ```
 
 ```text
 /metatate:inspect-data
-What does the email column mean in acmecloud_demo.public.customers, and what
+What does the email column mean in master.public.customers, and what
 sensitivity, PII, or masking facts are known?
 ```
 
@@ -50,27 +50,27 @@ sensitivity, PII, or masking facts are known?
 
 ```text
 /metatate:inspect-rules
-Which rules apply to acmecloud_demo.public.customers?
+Which rules apply to master.public.customers?
 ```
 
 ### Authorize Data Use
 
 ```text
 /metatate:authorize-use
-Can we use acmecloud_demo.public.customers for renewal-risk analytics
+Can we use master.public.customers for renewal-risk analytics
 reporting?
 ```
 
 ```text
 /metatate:authorize-use
-Can we use acmecloud_demo.public.customers for a marketing email campaign?
+Can we use master.public.customers for a marketing email campaign?
 ```
 
-Expect a deny here when the AcmeCloud prohibited-use policy is published.
+Expect a deny here when the Customer 360 prohibited-use policy is published.
 
 ```text
 /metatate:authorize-use
-Can we export acmecloud_demo.public.customers to SALESFORCE in the US for
+Can we export master.public.customers to SALESFORCE in the US for
 consumers in the EU?
 ```
 
@@ -80,7 +80,7 @@ returns deny. Note the `decision_id` in the answer.
 
 ```text
 /metatate:authorize-use
-Can we use acmecloud_demo.public.customers as retrieval context for our
+Can we use master.public.customers as retrieval context for our
 support RAG assistant?
 ```
 
@@ -90,14 +90,14 @@ sample also publishes `ai.training` and `ai.inference` rules.
 
 ### State The Purpose — It Changes The Answer
 
-`purpose_key` is evaluated, not just recorded. On the AcmeCloud full estate the
+`purpose_key` is evaluated, not just recorded. On the Customer 360 full estate the
 `sharing.internal` rule for `customers` permits exactly one use,
 `analytics.reporting`, so the same asset and the same scenario answer three
 different ways:
 
 ```text
 /metatate:authorize-use
-Can we share acmecloud_demo.public.customers internally
+Can we share master.public.customers internally
 (scenario sharing.internal)? Do not state a purpose.
 ```
 
@@ -129,6 +129,33 @@ is `allow` whether or not a purpose is passed — purpose adds no restriction
 where no usage rule applies, and it can never erase a mask, transfer condition,
 or AI restriction from another policy.
 
+### Purpose-Bound Agent Data Windows
+
+The Customer 360 sample puts agent access to `master.public.customers` on
+rolling windows and `product.public.product_usage_events` on reproducible
+date-of windows:
+
+```text
+/metatate:authorize-use
+As the bound agent role, authorize research.general access to
+master.public.customers. Report the exact access window.
+```
+
+```text
+/metatate:authorize-use
+As the bound agent role, authorize commercial.general access to
+product.public.product_usage_events as of 2026-07-30T00:00:00Z. Pass that
+timestamp as data_access_context.as_of and report the exact access window.
+```
+
+Research receives 90 days; commercial work receives 30. `master` uses a
+server-anchored rolling window, while `product` uses the explicit as-of
+anchor. Missing purpose or missing required as-of context fails closed with
+`access_window_context_required`.
+
+Then validate SQL with the same purpose and data-access context. A predicate
+wider than the returned bound must fail; the plugin must never approximate it.
+
 ### Validate Query Context
 
 ```text
@@ -136,7 +163,7 @@ or AI restriction from another policy.
 Validate this SQL for renewal-risk reporting:
 
 select region, count(*) as customers, avg(arr) as avg_arr
-from acmecloud_demo.public.customers
+from master.public.customers
 group by region;
 ```
 
@@ -147,7 +174,7 @@ Validate this SQL for a marketing campaign:
 select customer_name, email
 from customers;
 
-Default database acmecloud_demo, default schema public.
+Default database master, default schema public.
 ```
 
 The same SQL can pass for one intent and fail for another — always state the
@@ -158,7 +185,7 @@ purpose.
 Validate this SQL for fine-tuning our churn model (scenario ai.training):
 
 select customer_name, email, arr, region
-from acmecloud_demo.public.customers;
+from master.public.customers;
 ```
 
 An AI intent pulls the agent-lane rules into the verdict alongside the column

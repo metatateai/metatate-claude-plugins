@@ -14,6 +14,13 @@ columns the query references participate in the verdict. Add the transfer
 context (`operation`, `destination`, `consumer_jurisdiction`) when the query
 feeds an export.
 
+When authorization returns an `access_window`, pass the same
+`data_access_context` used for authorization when the policy is date-of
+anchored. For a rolling window, the server uses its own evaluation timestamp.
+A time-window query must prove a lower bound on the policy's exact
+`time_column`; an absent, wider, ambiguous, `OR`, or negated predicate fails
+closed rather than being approximated.
+
 Pass `purpose_key` whenever the user states why the query runs. It is
 **decision-bearing here too** — the same SQL can validate differently under
 different purposes, because purpose is matched against the policy's authored

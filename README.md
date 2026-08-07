@@ -17,16 +17,17 @@ You don't need an existing Metatate deployment to try this:
    [app.getmetatate.com/sign-up?ref=claude-plugins](https://app.getmetatate.com/sign-up?ref=claude-plugins)
    and create a workspace — the free plan covers everything on this page.
 2. On the new workspace's dashboard, follow the **"New here?" banner** to
-   onboarding and load the **AcmeCloud sample workspace**. The starter sample
-   publishes a governed domain (5 tables, 4 policies, one live publication), so
+   onboarding and load the **Customer 360 sample workspace**. The starter sample
+   publishes a governed domain (5 tables, 6 policies, one live publication), so
    Claude gets real decisions immediately; **Load the full estate** expands it
-   to 9 tables and 15 policies — including AI-lane and collection-targeted
-   ones — with 103 published instruction rows, the better playground for
+   to 12 catalog tables and 20 policies — including AI-lane,
+   purpose-bound access-window, and collection-targeted ones — with 126
+   published instruction rows, the better playground for
    `/metatate:policy-review` and `/metatate:release-gate`.
 3. Install the `metatate` plugin and connect it — see
    [Metatate Cloud (`metatate`)](#metatate-cloud-metatate) below.
 
-The same AcmeCloud demo domain powers
+The same Customer 360 demo domain powers
 [metatate-examples](https://github.com/metatateai/metatate-examples) — a
 cookbook of runnable notebooks (governed SQL agents, destination-aware
 transfer gates before export, CI policy gates for data/AI changes, RAG
@@ -105,7 +106,7 @@ metatate-claude-plugins/
 
 - A Metatate Cloud workspace with a published governance deployment —
   [create one free](https://app.getmetatate.com/sign-up?ref=claude-plugins)
-  and load the AcmeCloud sample workspace if you don't have one yet.
+  and load the Customer 360 sample workspace if you don't have one yet.
 - Access to the workspace's MCP module at
   `https://<workspace-host>/<workspace>/mcp`. Issuing access tokens requires
   the admin or owner role; any member can use an issued token.
@@ -215,12 +216,17 @@ explicit confirmation before every call and never files one from a
 
 `authorize_use` and `validate_query_context` accept an optional `purpose_key` —
 *why* the data is being used, from a closed global registry (`ai.training`,
-`marketing.advertising`, `fraud.detection`, and 11 more). It is
+`marketing.advertising`, `fraud.detection`, and 13 more). It is
 **decision-bearing**: it is matched against the policy's authored permitted and
 prohibited uses, so a prohibited match denies, a permitted match can allow, and
 an unmatched or omitted purpose yields review rather than a permitted-uses
 allow wherever usage rules apply. The same asset and the same SQL can therefore
 answer differently under different purposes.
+
+Both tools also accept `data_access_context` for purpose-bound access windows.
+Rolling windows use the server's evaluation timestamp; date-of windows require
+an explicit ISO-8601 `as_of`. SQL validation proves the query's time predicate
+is no broader than the returned window.
 
 Its reach is bounded: purpose substitutes usage rules only. It can never erase a
 deny, mask, condition, retention, transfer, or AI restriction from another rule

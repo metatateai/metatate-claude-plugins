@@ -33,7 +33,7 @@
     </text>
 
     <!-- L2: user prompt -->
-    <text x="40" y="88" fill="#c9d1d9">Show governed assets in acmecloud_demo with their scenario keys.
+    <text x="40" y="88" fill="#c9d1d9">Show governed assets in master with their scenario keys.
       <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0; 0.0750; 0.0833; 0.3333; 0.3500; 1" dur="18s" repeatCount="indefinite"/>
     </text>
 
@@ -45,7 +45,7 @@
 
     <!-- L4: tool args -->
     <text x="40" y="146">
-      <tspan fill="#6e7681">⎿ </tspan><tspan fill="#8b949e">database </tspan><tspan fill="#c9d1d9">acmecloud_demo</tspan><tspan fill="#8b949e" dx="24">schema </tspan><tspan fill="#c9d1d9">public</tspan>
+      <tspan fill="#6e7681">⎿ </tspan><tspan fill="#8b949e">database </tspan><tspan fill="#c9d1d9">master</tspan><tspan fill="#8b949e" dx="24">schema </tspan><tspan fill="#c9d1d9">public</tspan>
       <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0; 0.1583; 0.1667; 0.3333; 0.3500; 1" dur="18s" repeatCount="indefinite"/>
     </text>
 
@@ -57,19 +57,19 @@
 
     <!-- L6: row 1 -->
     <text x="48" y="206">
-      <tspan fill="#c9d1d9">acmecloud_demo.public.customers</tspan><tspan x="352" fill="#6e7681">14 instructions</tspan><tspan x="480" fill="#8b949e">purpose.prohibited_use · ai.training · …</tspan>
+      <tspan fill="#c9d1d9">master.public.customers</tspan><tspan x="352" fill="#6e7681">14 instructions</tspan><tspan x="480" fill="#8b949e">purpose.prohibited_use · ai.training · …</tspan>
       <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0; 0.2250; 0.2333; 0.3333; 0.3500; 1" dur="18s" repeatCount="indefinite"/>
     </text>
 
     <!-- L7: row 2 -->
     <text x="48" y="228">
-      <tspan fill="#c9d1d9">acmecloud_demo.public.subscriptions</tspan><tspan x="352" fill="#6e7681">9 instructions</tspan><tspan x="480" fill="#8b949e">analytics.reporting · purpose.allowed_use</tspan>
+      <tspan fill="#c9d1d9">master.public.subscriptions</tspan><tspan x="352" fill="#6e7681">9 instructions</tspan><tspan x="480" fill="#8b949e">analytics.reporting · purpose.allowed_use</tspan>
       <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0; 0.2472; 0.2556; 0.3333; 0.3500; 1" dur="18s" repeatCount="indefinite"/>
     </text>
 
     <!-- L8: row 3 -->
     <text x="48" y="250">
-      <tspan fill="#c9d1d9">acmecloud_demo.public.payment_methods</tspan><tspan x="352" fill="#6e7681">8 instructions</tspan><tspan x="480" fill="#8b949e">masking.display · access.read</tspan>
+      <tspan fill="#c9d1d9">master.public.payment_methods</tspan><tspan x="352" fill="#6e7681">8 instructions</tspan><tspan x="480" fill="#8b949e">masking.display · access.read</tspan>
       <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0; 0.2694; 0.2778; 0.3333; 0.3500; 1" dur="18s" repeatCount="indefinite"/>
     </text>
 
@@ -97,7 +97,7 @@
     </text>
 
     <!-- L2: user prompt line 1 -->
-    <text x="40" y="88" fill="#c9d1d9">Can we export acmecloud_demo.public.customers to Salesforce
+    <text x="40" y="88" fill="#c9d1d9">Can we export master.public.customers to Salesforce
       <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0; 0.4361; 0.4444; 0.9444; 0.9722; 1" dur="18s" repeatCount="indefinite"/>
     </text>
 
@@ -114,7 +114,7 @@
 
     <!-- L5–L8: tool args (structured asset ref + transfer context) -->
     <text x="40" y="166">
-      <tspan fill="#6e7681">⎿ </tspan><tspan fill="#8b949e">asset</tspan><tspan x="170" fill="#c9d1d9">{"database":"acmecloud_demo","schema":"public","table":"customers"}</tspan>
+      <tspan fill="#6e7681">⎿ </tspan><tspan fill="#8b949e">asset</tspan><tspan x="170" fill="#c9d1d9">{"database":"master","schema":"public","table":"customers"}</tspan>
       <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0; 0.5139; 0.5222; 0.9444; 0.9722; 1" dur="18s" repeatCount="indefinite"/>
     </text>
     <text x="40" y="186">

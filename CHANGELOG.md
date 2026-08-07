@@ -4,6 +4,14 @@ Entries are per plugin from 0.2.0 onward. Versions 0.1.0–0.1.3 describe the
 Snowflake plugin (now `metatate-snow`) before the marketplace carried two
 plugins.
 
+## metatate 0.4.0
+
+- Added purpose-bound `access_window` guidance for rolling and date-of data
+  access, including `data_access_context.as_of` and fail-closed SQL proof.
+- Added the `research.general` and `commercial.general` purpose keys.
+- Renamed the public sample estate from AcmeCloud to Customer 360 and aligned
+  its asset references with the `master` and `product` databases.
+
 ## metatate 0.3.0
 
 Re-grounds the Metatate Cloud plugin on the shipped MCP contract. The previous

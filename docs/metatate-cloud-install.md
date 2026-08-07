@@ -6,11 +6,11 @@ Using the Snowflake Native App instead? See
 
 No workspace yet?
 [Create a free Metatate Cloud account](https://app.getmetatate.com/sign-up?ref=claude-plugins),
-create a workspace, and load the **AcmeCloud sample workspace** from the
+create a workspace, and load the **Customer 360 sample workspace** from the
 dashboard's "New here?" banner — the starter sample publishes a governed demo
-domain (5 tables, 4 policies, one live publication) that every step in this
-guide works against, and **Load the full estate** expands it to 9 tables and
-15 policies for the `policy-review` and `release-gate` workflows.
+domain (5 tables, 6 policies, one live publication) that every step in this
+guide works against, and **Load the full estate** expands it to 12 catalog
+tables and 20 policies for the `policy-review` and `release-gate` workflows.
 
 ## Values You Need
 
